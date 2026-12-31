@@ -1,0 +1,19 @@
+# Environment & secrets
+.env
+.venv/
+venv/
+
+# Python artifacts
+__pycache__/
+*.py[cod]
+*$py.class
+
+# Local caches, uploads & databases (generated at runtime)
+data/cache/
+data/db/
+data/uploads/
+*.db
+*.sqlite3
+
+# Local planning docs
+docs/
