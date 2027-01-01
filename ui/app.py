@@ -89,6 +89,14 @@ with st.sidebar:
         help="**query**: strict RAG (refuses if missing). **chat**: docs + general knowledge.",
         horizontal=True,
     )
+    current_retriever = active_ws.get("retriever_mode", "hybrid")
+    retriever_mode = st.radio(
+        "Retriever",
+        options=["hybrid", "vector"],
+        index=0 if current_retriever == "hybrid" else 1,
+        help="**hybrid**: BM25 keyword + Vector cosine fused with RRF. **vector**: dense cosine only.",
+        horizontal=True,
+    )
     top_k = st.slider("Top-K Chunks", min_value=1, max_value=10, value=int(active_ws["top_k"]))
     threshold = st.slider(
         "Similarity Threshold",
@@ -109,6 +117,7 @@ with st.sidebar:
             f"{API_BASE}/workspaces/{selected_ws_id}",
             json={
                 "mode": mode,
+                "retriever_mode": retriever_mode,
                 "top_k": top_k,
                 "similarity_threshold": threshold,
                 "temperature": temperature,
@@ -196,7 +205,7 @@ if prompt:
 
         with requests.post(
             f"{API_BASE}/workspaces/{selected_ws_id}/chat",
-            json={"message": prompt, "mode": mode},
+            json={"message": prompt, "mode": mode, "retriever_mode": retriever_mode},
             stream=True,
             timeout=120,
         ) as resp:
@@ -220,4 +229,4 @@ if prompt:
         answer_placeholder.markdown(full_text)
         _render_sources(sources)
         if latency_ms is not None:
-            st.caption(f"`mode={mode}` · `{latency_ms} ms`")
+            st.caption(f"`mode={mode}` · `retriever={retriever_mode}` · `{latency_ms} ms`")

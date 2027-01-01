@@ -34,7 +34,11 @@ from src.generation import (
 )
 from src.generation.memory import rewrite_query
 from src.ingestion import SUPPORTED_EXTENSIONS, chunk_pages, load_document
-from src.retrieval import NumpyVectorStore, get_embedding_provider
+from typing import Literal
+
+from src.retrieval import HybridRetriever, NumpyVectorStore, get_embedding_provider
+
+RetrieverMode = Literal["vector", "hybrid"]
 
 UPLOADS_DIR = config.DATA_DIR / "uploads"
 UPLOADS_DIR.mkdir(parents=True, exist_ok=True)
@@ -51,6 +55,7 @@ app.add_middleware(
 # Shared singletons for the local learning server
 db = AppStore()
 vector_store = NumpyVectorStore()
+hybrid_retriever = HybridRetriever(vector_store=vector_store, rrf_k=60)
 
 
 def _get_embedder():
@@ -98,6 +103,7 @@ def _sse_event(payload: dict) -> str:
 class WorkspaceCreate(BaseModel):
     name: str = Field(min_length=1, max_length=80)
     mode: ChatMode = "query"
+    retriever_mode: RetrieverMode = "hybrid"
     top_k: int = Field(default=4, ge=1, le=20)
     similarity_threshold: float = Field(default=0.55, ge=0.0, le=1.0)
     temperature: float = Field(default=0.0, ge=0.0, le=1.5)
@@ -106,6 +112,7 @@ class WorkspaceCreate(BaseModel):
 class WorkspaceUpdate(BaseModel):
     name: str | None = None
     mode: ChatMode | None = None
+    retriever_mode: RetrieverMode | None = None
     top_k: int | None = Field(default=None, ge=1, le=20)
     similarity_threshold: float | None = Field(default=None, ge=0.0, le=1.0)
     temperature: float | None = Field(default=None, ge=0.0, le=1.5)
@@ -119,6 +126,7 @@ class PinRequest(BaseModel):
 class ChatRequest(BaseModel):
     message: str = Field(min_length=1)
     mode: ChatMode | None = None  # optional override per message
+    retriever_mode: RetrieverMode | None = None  # optional override per message
 
 
 # ---- Endpoints ----
@@ -143,6 +151,7 @@ def create_workspace(body: WorkspaceCreate) -> dict:
         workspace_id=ws_id,
         name=body.name.strip(),
         mode=body.mode,
+        retriever_mode=body.retriever_mode,
         top_k=body.top_k,
         similarity_threshold=body.similarity_threshold,
         temperature=body.temperature,
@@ -262,6 +271,7 @@ def clear_history(workspace_id: str) -> dict:
 def chat_stream(workspace_id: str, body: ChatRequest) -> StreamingResponse:
     ws = _require_workspace(workspace_id)
     mode: ChatMode = body.mode or ws["mode"]
+    retriever_mode: RetrieverMode = body.retriever_mode or ws.get("retriever_mode", "hybrid")
     user_question = body.message.strip()
     history = db.get_history(workspace_id, limit=12)
 
@@ -276,12 +286,25 @@ def chat_stream(workspace_id: str, body: ChatRequest) -> StreamingResponse:
 
         # 2. Retrieve relevant chunks (using the rewritten standalone query!)
         q_vec = embedder.embed_query(rewritten)
-        hits = vector_store.search(
-            q_vec,
-            workspace_id=workspace_id,
-            top_k=int(ws["top_k"]),
-            similarity_threshold=float(ws["similarity_threshold"]),
-        )
+        top_k = int(ws["top_k"])
+        threshold = float(ws["similarity_threshold"])
+
+        if retriever_mode == "hybrid":
+            hits, _ = hybrid_retriever.search(
+                query=rewritten,
+                query_embedding=q_vec,
+                workspace_id=workspace_id,
+                top_k=top_k,
+                candidate_k=max(top_k * 4, 16),
+                vector_threshold=threshold,
+            )
+        else:
+            hits = vector_store.search(
+                q_vec,
+                workspace_id=workspace_id,
+                top_k=top_k,
+                similarity_threshold=threshold,
+            )
         pinned_docs = _load_pinned_docs(workspace_id)
 
         # Persist user message immediately
@@ -300,6 +323,7 @@ def chat_stream(workspace_id: str, body: ChatRequest) -> StreamingResponse:
                 {
                     "type": "meta",
                     "mode": mode,
+                    "retriever_mode": retriever_mode,
                     "rewritten_query": rewritten,
                     "sources": [],
                     "short_circuit": True,
@@ -332,6 +356,7 @@ def chat_stream(workspace_id: str, body: ChatRequest) -> StreamingResponse:
             {
                 "type": "meta",
                 "mode": mode,
+                "retriever_mode": retriever_mode,
                 "rewritten_query": rewritten,
                 "sources": manifest,
                 "short_circuit": False,

@@ -37,6 +37,7 @@ class AppStore:
                     id TEXT PRIMARY KEY,
                     name TEXT NOT NULL,
                     mode TEXT NOT NULL DEFAULT 'query',
+                    retriever_mode TEXT NOT NULL DEFAULT 'hybrid',
                     top_k INTEGER NOT NULL DEFAULT 4,
                     similarity_threshold REAL NOT NULL DEFAULT 0.55,
                     temperature REAL NOT NULL DEFAULT 0.0,
@@ -70,6 +71,16 @@ class AppStore:
                 """
             )
 
+            # Lightweight migration for existing databases created before Phase 5 wiring
+            cols = {
+                row["name"]
+                for row in conn.execute("PRAGMA table_info(workspaces)").fetchall()
+            }
+            if "retriever_mode" not in cols:
+                conn.execute(
+                    "ALTER TABLE workspaces ADD COLUMN retriever_mode TEXT NOT NULL DEFAULT 'hybrid'"
+                )
+
     def _ensure_default_workspace(self) -> None:
         if self.get_workspace("default") is None:
             self.create_workspace(workspace_id="default", name="Default Workspace")
@@ -81,6 +92,7 @@ class AppStore:
         workspace_id: str,
         name: str,
         mode: str = "query",
+        retriever_mode: str = "hybrid",
         top_k: int = 4,
         similarity_threshold: float = 0.55,
         temperature: float = 0.0,
@@ -90,13 +102,14 @@ class AppStore:
             conn.execute(
                 """
                 INSERT INTO workspaces
-                    (id, name, mode, top_k, similarity_threshold, temperature, refusal_message, created_at)
-                VALUES (?, ?, ?, ?, ?, ?, ?, ?)
+                    (id, name, mode, retriever_mode, top_k, similarity_threshold, temperature, refusal_message, created_at)
+                VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?)
                 """,
                 (
                     workspace_id,
                     name,
                     mode,
+                    retriever_mode,
                     top_k,
                     similarity_threshold,
                     temperature,
@@ -119,7 +132,15 @@ class AppStore:
         return [dict(r) for r in rows]
 
     def update_workspace(self, workspace_id: str, **updates) -> dict | None:
-        allowed = {"name", "mode", "top_k", "similarity_threshold", "temperature", "refusal_message"}
+        allowed = {
+            "name",
+            "mode",
+            "retriever_mode",
+            "top_k",
+            "similarity_threshold",
+            "temperature",
+            "refusal_message",
+        }
         filtered = {k: v for k, v in updates.items() if k in allowed and v is not None}
         if not filtered:
             return self.get_workspace(workspace_id)

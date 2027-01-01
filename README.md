@@ -30,6 +30,7 @@ flowchart LR
 - **Document Pinning:** Pin critical reference documents directly into the prompt context (within a token budget).
 - **Multi-Turn Memory:** Automatically rewrites follow-up pronoun questions into standalone search queries before retrieval.
 - **Embedding Cache:** SQLite disk cache keyed by `(model_name, content_hash)` to avoid redundant embedding calls.
+- **Hybrid Search & Reranking:** Combines dense vector search with pure-Python BM25 keyword search via Reciprocal Rank Fusion (RRF), selectable live (`hybrid` vs `vector`) in the API/UI, plus optional Cross-Encoder reranking.
 - **Pluggable Providers:** Clean interfaces for `EmbeddingProvider` (Gemini / OpenAI), `LLMProvider` (Gemini / OpenAI), and `VectorStore` (NumPy / LanceDB).
 - **Grounded Citations & Prompt Safety:** Numbered `[Source N | file | p.X]` inline citations and `<documents>` delimiter boundaries treating document text as untrusted data.
 
