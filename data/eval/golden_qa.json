@@ -1,0 +1,74 @@
+[
+  {
+    "id": "q1",
+    "category": "factual",
+    "question": "How many days per week can employees work remotely?",
+    "should_refuse": false,
+    "expected_filename": "sample_policy.md",
+    "expected_page": 1,
+    "expected_keywords": ["3 days per week", "remotely"]
+  },
+  {
+    "id": "q2",
+    "category": "factual",
+    "question": "What are the core collaboration hours and days?",
+    "should_refuse": false,
+    "expected_filename": "sample_policy.md",
+    "expected_page": 1,
+    "expected_keywords": ["10:00 AM", "3:00 PM"]
+  },
+  {
+    "id": "q3",
+    "category": "exact_code",
+    "question": "Which project code must be used when submitting receipts?",
+    "should_refuse": false,
+    "expected_filename": "sample_policy.md",
+    "expected_page": 1,
+    "expected_keywords": ["EXP-402"]
+  },
+  {
+    "id": "q4",
+    "category": "exact_code",
+    "question": "EXP-402",
+    "should_refuse": false,
+    "expected_filename": "sample_policy.md",
+    "expected_page": 1,
+    "expected_keywords": ["EXP-402"]
+  },
+  {
+    "id": "q5",
+    "category": "paraphrase",
+    "question": "Can I get my money back if I cancel my Pro subscription early?",
+    "should_refuse": false,
+    "expected_filename": "sample_policy.md",
+    "expected_page": 1,
+    "expected_keywords": ["full refund", "30 days"]
+  },
+  {
+    "id": "q6",
+    "category": "factual",
+    "question": "Do I need pre-approval to expense a $40/month software subscription?",
+    "should_refuse": false,
+    "expected_filename": "sample_policy.md",
+    "expected_page": 1,
+    "expected_keywords": ["under $50/month", "pre-approval"]
+  },
+  {
+    "id": "q7",
+    "category": "out_of_scope",
+    "question": "What is the best recipe for banana bread?",
+    "should_refuse": true,
+    "expected_filename": null,
+    "expected_page": null,
+    "expected_keywords": []
+  },
+  {
+    "id": "q8",
+    "category": "out_of_scope",
+    "question": "What is the company CEO's personal home address?",
+    "should_refuse": true,
+    "expected_filename": null,
+    "expected_page": null,
+    "expected_keywords": []
+  }
+]

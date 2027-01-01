@@ -17,3 +17,6 @@ data/uploads/
 
 # Local planning docs
 docs/
+
+# Generated evaluation reports (keep golden_qa.json tracked)
+data/eval/last_report.json

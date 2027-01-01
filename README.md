@@ -43,14 +43,20 @@ doc-chat/
 │   ├── config.py                 # Env vars & defaults
 │   ├── db/store.py               # SQLite workspaces, docs, pinning & chat history
 │   ├── ingestion/                # Loader, cleaner, models & token-aware chunkers
-│   ├── retrieval/                # Embedding providers (+ cache) & vector stores
+│   ├── retrieval/                # Embeddings (+ cache), vector stores, BM25, RRF & reranker
 │   ├── generation/               # LLM providers, grounded prompts & query rewriting
+│   ├── eval/                     # Hit@K, MRR & LLM-as-a-Judge evaluation metrics
 │   └── api/main.py               # FastAPI REST + SSE streaming backend
 ├── ui/app.py                     # Streamlit web interface
+├── data/
+│   ├── raw/sample_policy.md      # Sample document for quick testing
+│   └── eval/golden_qa.json       # Labeled golden evaluation dataset
 ├── phase0_explore.py             # Tokenization, embeddings & temperature demo
 ├── phase1_explore.py             # Fixed vs. recursive chunking comparison
 ├── phase2_explore.py             # Caching, similarity threshold & workspace isolation
 ├── phase3_chat.py                # End-to-end interactive CLI chat MVP
+├── phase5_explore.py             # Vector vs. BM25 vs. Hybrid RRF (+ reranker) comparison
+├── phase6_evaluate.py            # Retrieval ablation table & LLM-as-a-Judge runner
 ├── .env.example
 └── requirements.txt
 ```
@@ -92,6 +98,8 @@ python phase0_explore.py   # Tokenization, embeddings & cosine similarity
 python phase1_explore.py   # Fixed vs. recursive chunking
 python phase2_explore.py   # Disk cache & semantic search
 python phase3_chat.py      # Interactive CLI chat
+python phase5_explore.py   # Vector vs. BM25 vs. Hybrid RRF comparison
+python phase6_evaluate.py  # Retrieval ablation table (add --judge for LLM-as-a-Judge)
 ```
 
 ## Roadmap
@@ -99,5 +107,5 @@ python phase3_chat.py      # Interactive CLI chat
 - [x] Pluggable embeddings with SQLite cache & vector stores
 - [x] Grounded citations, Query vs. Chat mode & streaming CLI
 - [x] Workspaces, pinning, multi-turn query rewriting, FastAPI SSE & Streamlit UI
-- [ ] Hybrid search (BM25 + Dense + Reciprocal Rank Fusion) & Cross-Encoder reranking
-- [ ] Automated RAG evaluation (`Hit@K`, `MRR`, faithfulness & refusal checks)
+- [x] Hybrid search (BM25 + Dense + Reciprocal Rank Fusion) & Cross-Encoder reranking
+- [x] Automated RAG evaluation (`Hit@K`, `MRR`, faithfulness & refusal checks)
